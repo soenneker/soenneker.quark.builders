@@ -46,11 +46,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.824" />
-        <PackageReference Include="Soenneker.Quark.Enums.Breakpoints" Version="11.0.92" />
+        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.826" />
+        <PackageReference Include="Soenneker.Quark.Enums.Breakpoints" Version="11.0.93" />
         <PackageReference Include="Soenneker.Quark.Enums.ColorPalettes" Version="11.0.52" />
         <PackageReference Include="Soenneker.Quark.Enums.DisplayTypes" Version="11.0.104" />
-        <PackageReference Include="Soenneker.Quark.Enums.Overflows" Version="11.0.107" />
+        <PackageReference Include="Soenneker.Quark.Enums.Overflows" Version="11.0.109" />
         <PackageReference Include="Soenneker.Quark.Enums.Positions" Version="11.0.105" />
         <PackageReference Include="Soenneker.Quark.Enums.TextAlignments" Version="11.0.101" />
         <PackageReference Include="Soenneker.Quark.Enums.TextTransforms" Version="11.0.96" />
