@@ -157,45 +157,35 @@ public readonly struct CssValue<TBuilder> : IEquatable<CssValue<TBuilder>> where
 
     private static CssValue<TBuilder> Combine(CssValue<TBuilder> first, ReadOnlySpan<CssValue<TBuilder>> values)
     {
-        if (values.Length == 0)
-            return first;
-        if (values.Length == 1)
-            return CombinePair(first, values[0]);
+        // Find the first two actual contributors before renting a buffer.
+        while (first.IsEmpty && !values.IsEmpty)
+        {
+            first = values[0];
+            values = values[1..];
+        }
+        while (!values.IsEmpty && values[0].IsEmpty) values = values[1..];
+        if (values.IsEmpty) return first;
+        if (values.Length == 1) return CombinePair(first, values[0]);
 
         var combinedValue = new PooledStringBuilder();
-        var hasValue = false;
 
         try
         {
-            AppendSegment(ref combinedValue, ref hasValue, first._value, ' ');
-
+            combinedValue.Append(first._value!);
 
             for (var i = 0; i < values.Length; i++)
             {
                 var value = values[i];
-                AppendSegment(ref combinedValue, ref hasValue, value._value, ' ');
-
+                if (value.IsEmpty) continue;
+                combinedValue.Append(' ');
+                combinedValue.Append(value._value!);
             }
 
-            return new CssValue<TBuilder>(
-                hasValue ? combinedValue.ToString() : string.Empty);
+            return new CssValue<TBuilder>(combinedValue.ToString());
         }
         finally
         {
             combinedValue.Dispose();
         }
-    }
-
-    private static void AppendSegment(ref PooledStringBuilder current, ref bool hasValue, string? next, char separator)
-    {
-        if (string.IsNullOrEmpty(next))
-            return;
-
-        if (hasValue)
-            current.Append(separator);
-        else
-            hasValue = true;
-
-        current.Append(next);
     }
 }
