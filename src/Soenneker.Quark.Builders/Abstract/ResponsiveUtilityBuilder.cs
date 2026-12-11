@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Soenneker.Utils.PooledStringBuilders;
 
 namespace Soenneker.Quark;
 
@@ -51,6 +50,12 @@ public abstract class ResponsiveUtilityBuilder<TBuilder> : CssBuilderBase<TBuild
 
     public override string ToClass()
     {
+        // Plain utilities already hold the final string. No snapshot is needed.
+        if (Rules.Count == 0)
+            return string.Empty;
+        if (Rules.Count == 1 && Rules[0] is { Breakpoint: null, ModifierChain: null or "" } plain)
+            return plain.Value;
+
         // Derived builders can mutate the protected list directly. Compare its exact
         // contents so replacements and removals invalidate the serialized value too.
         if (_cachedClass is not null && _cachedRules is not null && _cachedRules.Length == Rules.Count)
@@ -60,14 +65,16 @@ public abstract class ResponsiveUtilityBuilder<TBuilder> : CssBuilderBase<TBuild
                 if (_cachedRules[i] != Rules[i]) { equal = false; break; }
             if (equal) return _cachedClass;
         }
-        _cachedRules = Rules.ToArray();
-        return _cachedClass = BuildClass();
+        string result = BuildClass();
+        if (_cachedRules is null || _cachedRules.Length != Rules.Count)
+            _cachedRules = Rules.ToArray();
+        else
+            Rules.CopyTo(_cachedRules);
+        return _cachedClass = result;
     }
 
     private string BuildClass()
     {
-        if (Rules.Count == 0)
-            return string.Empty;
         if (Rules.Count == 1)
         {
             UtilityRule rule = Rules[0];

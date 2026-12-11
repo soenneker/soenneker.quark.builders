@@ -152,11 +152,56 @@ public sealed class QuarkBuildersTests : HostedUnitTest
     }
 
     [Test]
+    public void Separate_breakpoints_and_modifiers_cost_no_more_than_a_combined_prefix()
+    {
+        static long Measure(BreakpointType? breakpoint, string modifiers)
+        {
+            var builder = new MutableResponsiveBuilder();
+            var first = new UtilityRule("a b", breakpoint, modifiers);
+            var second = new UtilityRule("c d", breakpoint, modifiers);
+            builder.Replace(first);
+            builder.ToClass().Should().Be("md:hover:a md:hover:b");
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++)
+            {
+                builder.Replace((i & 1) == 0 ? second : first);
+                _ = builder.ToClass();
+            }
+            return System.GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+
+        Measure(BreakpointType.Md, "hover").Should().Be(Measure(null, "md:hover"));
+    }
+
+    [Test]
+    public void Plain_responsive_rules_need_no_allocations_when_replaced()
+    {
+        var builder = new MutableResponsiveBuilder();
+        var first = new UtilityRule("first", null);
+        var second = new UtilityRule("second", null);
+        builder.Replace(first);
+        builder.ToClass().Should().BeSameAs(first.Value);
+
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++)
+        {
+            builder.Replace((i & 1) == 0 ? second : first);
+            _ = builder.ToClass();
+        }
+        long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+        allocated.Should().Be(0);
+    }
+
+    [Test]
     public void Responsive_subclasses_can_mutate_protected_rules_after_rendering()
     {
         var builder = new MutableResponsiveBuilder();
         builder.Replace(new UtilityRule("a b", BreakpointType.Md, "hover"));
         builder.ToClass().Should().Be("md:hover:a md:hover:b");
+        builder.Push("e");
+        builder.ToClass().Should().Be("md:hover:a md:hover:b e");
+        builder.Replace(new UtilityRule("plain", null));
+        builder.ToClass().Should().Be("plain");
         builder.Replace(new UtilityRule("c d", null, "focus"));
         builder.ToClass().Should().Be("focus:c focus:d");
         builder.Push("e");

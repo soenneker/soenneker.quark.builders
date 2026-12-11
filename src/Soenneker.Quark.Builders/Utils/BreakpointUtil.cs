@@ -130,21 +130,31 @@ public static class BreakpointUtil
     /// <param name="classGroup">Class Group for the apply tailwind modifiers operation.</param>
     /// <param name="modifierChain">Modifier Chain for the apply tailwind modifiers operation.</param>
     /// <returns>The text produced by apply Tailwind Modifiers.</returns>
-    public static string ApplyTailwindModifiers(string classGroup, string modifierChain)
+    public static string ApplyTailwindModifiers(string classGroup, string modifierChain) =>
+        ApplyTailwindModifiers(classGroup, modifierChain, string.Empty);
+
+    internal static string ApplyTailwindModifiers(string classGroup, string modifierChain, string breakpoint)
     {
         if (string.IsNullOrEmpty(classGroup) || string.IsNullOrEmpty(modifierChain))
             return classGroup;
 
-        int length = GetModifiedLength(classGroup, modifierChain.Length + 1, out Range singleToken);
+        int prefixLength = modifierChain.Length + 1 + (breakpoint.Length == 0 ? 0 : breakpoint.Length + 1);
+        int length = GetModifiedLength(classGroup, prefixLength, out Range singleToken);
         if (singleToken.Start.Value == 0 && singleToken.End.Value == classGroup.Length)
-            return string.Concat(modifierChain, ":", classGroup);
-        return string.Create(length, (classGroup, modifierChain), static (destination, state) =>
+            return breakpoint.Length == 0 ? string.Concat(modifierChain, ":", classGroup) : $"{breakpoint}:{modifierChain}:{classGroup}";
+        return string.Create(length, (classGroup, modifierChain, breakpoint), static (destination, state) =>
         {
             int position = 0;
             foreach (Range range in new ClassTokens(state.classGroup))
             {
                 if (position != 0)
                     destination[position++] = ' ';
+                if (state.breakpoint.Length != 0)
+                {
+                    state.breakpoint.AsSpan().CopyTo(destination[position..]);
+                    position += state.breakpoint.Length;
+                    destination[position++] = ':';
+                }
                 state.modifierChain.AsSpan().CopyTo(destination[position..]);
                 position += state.modifierChain.Length;
                 destination[position++] = ':';
@@ -194,14 +204,14 @@ public static class BreakpointUtil
             else
                 first = false;
 
-            if (!string.IsNullOrEmpty(modifierChain))
-            {
-                sb.Append(modifierChain);
-                sb.Append(':');
-            }
             if (!string.IsNullOrEmpty(breakpoint))
             {
                 sb.Append(breakpoint);
+                sb.Append(':');
+            }
+            if (!string.IsNullOrEmpty(modifierChain))
+            {
+                sb.Append(modifierChain);
                 sb.Append(':');
             }
             sb.Append(classGroup.AsSpan(tokenStart, i - tokenStart));

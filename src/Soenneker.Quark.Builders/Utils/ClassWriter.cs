@@ -7,6 +7,7 @@ internal ref struct ClassWriter
 {
     private PooledStringBuilder _buffer;
     private string? _first;
+    private string? _breakpoint;
     private string? _modifiers;
     private bool _hasBuffer;
 
@@ -18,7 +19,8 @@ internal ref struct ClassWriter
         if (_first is null)
         {
             _first = value;
-            _modifiers = CombineModifiers(breakpoint, modifiers);
+            _breakpoint = breakpoint;
+            _modifiers = modifiers;
             return;
         }
 
@@ -26,22 +28,19 @@ internal ref struct ClassWriter
         {
             _buffer = new PooledStringBuilder();
             _hasBuffer = true;
-            Append(_first, _modifiers);
+            Append(_first, _breakpoint!, _modifiers);
         }
 
         _buffer.Append(' ');
-        Append(value, CombineModifiers(breakpoint, modifiers));
+        Append(value, breakpoint, modifiers);
     }
 
-    private static string? CombineModifiers(string breakpoint, string? modifiers) =>
-        breakpoint.Length == 0 ? modifiers : string.IsNullOrEmpty(modifiers) ? breakpoint : string.Concat(breakpoint, ":", modifiers);
-
-    private void Append(string value, string? modifiers)
+    private void Append(string value, string breakpoint, string? modifiers)
     {
-        if (string.IsNullOrEmpty(modifiers))
+        if (breakpoint.Length == 0 && string.IsNullOrEmpty(modifiers))
             _buffer.Append(value);
         else
-            BreakpointUtil.AppendClassGroupWithModifierChain(ref _buffer, value, modifiers);
+            BreakpointUtil.AppendClassGroupWithModifierChain(ref _buffer, value, modifiers, breakpoint);
     }
 
     public override string ToString()
@@ -51,13 +50,14 @@ internal ref struct ClassWriter
         if (_first is null)
             return string.Empty;
 
-        return Render(_first, modifiers: _modifiers);
+        return Render(_first, _breakpoint!, _modifiers);
     }
 
     public static string Render(string value, string breakpoint = "", string? modifiers = null)
     {
-        var chain = CombineModifiers(breakpoint, modifiers);
-        return string.IsNullOrEmpty(chain) ? value : BreakpointUtil.ApplyTailwindModifiers(value, chain);
+        if (string.IsNullOrEmpty(modifiers))
+            return BreakpointUtil.ApplyTailwindModifiers(value, breakpoint);
+        return BreakpointUtil.ApplyTailwindModifiers(value, modifiers, breakpoint);
     }
 
     public void Dispose()
