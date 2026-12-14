@@ -11,6 +11,22 @@ public sealed class QuarkBuildersTests : HostedUnitTest
     }
 
     [Test]
+    public void Variant_cache_tracks_changes_to_source_modifiers_and_importance()
+    {
+        var source = Margin.OnX.Is2;
+        var variant = Variant.Of(source).Hover;
+        string first = variant.ToClass();
+        first.Should().Be("hover:mx-2");
+        variant.ToClass().Should().BeSameAs(first);
+        _ = source.OnY.Token("-3");
+        variant.ToClass().Should().Be("hover:mx-2 hover:-my-3");
+        _ = variant.Focus;
+        variant.ToClass().Should().Be("hover:focus:mx-2 hover:focus:-my-3");
+        _ = variant.Important;
+        variant.ToClass().Should().Be("hover:focus:mx-2 hover:focus:-my-3!");
+    }
+
+    [Test]
     public void Side_classes_are_created_once_and_reused_by_repeated_renders()
     {
         (ICssBuilder Builder, string Expected)[] cases =

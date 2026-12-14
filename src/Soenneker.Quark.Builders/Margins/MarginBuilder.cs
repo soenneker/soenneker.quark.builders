@@ -146,7 +146,16 @@ public sealed class MarginBuilder : CssBuilderBase<MarginBuilder>
 	/// </summary>
 	/// <param name="value">Arbitrary utility value to append without predefined validation.</param>
 	/// <returns>The same builder instance, so additional classes or variants can be chained.</returns>
-    public MarginBuilder Token(string value) => ChainWithSize(UtilityToken.WithSignedPrefix(value, "m-"));
+    public MarginBuilder Token(string value)
+    {
+        string? side = _pendingSide?.Value;
+        string token = value.StartsWith('-')
+            ? string.Concat("-m", side, "-", value.AsSpan(1))
+            : string.Concat("m", side, "-", value);
+        _pendingSide = null;
+        _rules.Add(new UtilityRule(token, null, ConsumePendingModifierChain()));
+        return this;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private MarginBuilder AddRule(ElementSideEnum side)
@@ -202,11 +211,6 @@ public sealed class MarginBuilder : CssBuilderBase<MarginBuilder>
     }
 
 
-    private static string CreateSideClass(string value, ElementSideEnum side)
-    {
-        if (ReferenceEquals(side, ElementSideEnum.All)) return value;
-        return value[0] == '-'
-            ? string.Concat("-m", side.Value, value.AsSpan(2))
-            : string.Concat("m", side.Value, value.AsSpan(1));
-    }
+    private static string CreateSideClass(string value, ElementSideEnum side) =>
+        SpacingClass.ForSide(value, side, value[0] == '-' ? 2 : 1);
 }

@@ -2,11 +2,12 @@ using Soenneker.Utils.PooledStringBuilders;
 
 namespace Soenneker.Quark;
 
-// Delay acquiring a buffer until there is more than one nonempty rule.
+// Single rules and pairs of plain rules can be rendered directly.
 internal ref struct ClassWriter
 {
     private PooledStringBuilder _buffer;
     private string? _first;
+    private string? _second;
     private string? _breakpoint;
     private string? _modifiers;
     private bool _hasBuffer;
@@ -26,9 +27,21 @@ internal ref struct ClassWriter
 
         if (!_hasBuffer)
         {
+            if (_second is null && _breakpoint!.Length == 0 && string.IsNullOrEmpty(_modifiers) &&
+                breakpoint.Length == 0 && string.IsNullOrEmpty(modifiers))
+            {
+                _second = value;
+                return;
+            }
+
             _buffer = new PooledStringBuilder();
             _hasBuffer = true;
             Append(_first, _breakpoint!, _modifiers);
+            if (_second is not null)
+            {
+                _buffer.Append(' ');
+                _buffer.Append(_second);
+            }
         }
 
         _buffer.Append(' ');
@@ -50,6 +63,8 @@ internal ref struct ClassWriter
         if (_first is null)
             return string.Empty;
 
+        if (_second is not null)
+            return string.Concat(_first, " ", _second);
         return Render(_first, _breakpoint!, _modifiers);
     }
 

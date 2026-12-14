@@ -1,5 +1,4 @@
 using System;
-using Soenneker.Utils.PooledStringBuilders;
 
 namespace Soenneker.Quark;
 
@@ -157,7 +156,7 @@ public readonly struct CssValue<TBuilder> : IEquatable<CssValue<TBuilder>> where
 
     private static CssValue<TBuilder> Combine(CssValue<TBuilder> first, ReadOnlySpan<CssValue<TBuilder>> values)
     {
-        // Find the first two actual contributors before renting a buffer.
+        // Handle empty values and pairs before computing the joined length.
         while (first.IsEmpty && !values.IsEmpty)
         {
             first = values[0];
@@ -167,25 +166,21 @@ public readonly struct CssValue<TBuilder> : IEquatable<CssValue<TBuilder>> where
         if (values.IsEmpty) return first;
         if (values.Length == 1) return CombinePair(first, values[0]);
 
-        var combinedValue = new PooledStringBuilder();
+        int length = first._value!.Length;
+        foreach (CssValue<TBuilder> value in values)
+            if (!value.IsEmpty) length = checked(length + 1 + value._value!.Length);
 
-        try
+        return new CssValue<TBuilder>(string.Create(length, new CssJoinState<TBuilder>(first._value, values), static (destination, state) =>
         {
-            combinedValue.Append(first._value!);
-
-            for (var i = 0; i < values.Length; i++)
+            state.First.AsSpan().CopyTo(destination);
+            int offset = state.First.Length;
+            foreach (CssValue<TBuilder> value in state.Values)
             {
-                var value = values[i];
                 if (value.IsEmpty) continue;
-                combinedValue.Append(' ');
-                combinedValue.Append(value._value!);
+                destination[offset++] = ' ';
+                value._value.AsSpan().CopyTo(destination[offset..]);
+                offset += value._value!.Length;
             }
-
-            return new CssValue<TBuilder>(combinedValue.ToString());
-        }
-        finally
-        {
-            combinedValue.Dispose();
-        }
+        }));
     }
 }

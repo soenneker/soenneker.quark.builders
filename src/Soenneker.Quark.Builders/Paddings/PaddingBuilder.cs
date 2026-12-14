@@ -165,7 +165,14 @@ public sealed class PaddingBuilder : CssBuilderBase<PaddingBuilder>
     /// </summary>
     /// <param name="value">Suffix/token after the utility prefix (see Tailwind docs for this family).</param>
     /// <returns>The same builder instance, so additional classes or variants can be chained.</returns>
-    public PaddingBuilder Token(string value) => ChainWithSize("p-" + value);
+    public PaddingBuilder Token(string value)
+    {
+        string? side = _pendingSide?.Value;
+        string token = string.Concat("p", side, "-", value);
+        _pendingSide = null;
+        _rules.Add(new UtilityRule(token, null, ConsumePendingModifierChain()));
+        return this;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private PaddingBuilder AddRule(ElementSideEnum side)
@@ -221,8 +228,6 @@ public sealed class PaddingBuilder : CssBuilderBase<PaddingBuilder>
     }
 
 
-    private static string CreateSideClass(string value, ElementSideEnum side)
-    {
-        return ReferenceEquals(side, ElementSideEnum.All) ? value : string.Concat("p", side.Value, value.AsSpan(1));
-    }
+    private static string CreateSideClass(string value, ElementSideEnum side) =>
+        SpacingClass.ForSide(value, side, 1);
 }

@@ -5,7 +5,7 @@ public sealed class VariantBuilder : ICssBuilder
 {
     private readonly ICssBuilder _builder;
     private RuleList<string> _modifiers;
-    private bool _important;
+    private string? _cachedSource;
 
     internal VariantBuilder(ICssBuilder builder)
     {
@@ -698,7 +698,7 @@ public sealed class VariantBuilder : ICssBuilder
     {
         get
         {
-            _important = true;
+            _modifiers.MarkImportant();
             return this;
         }
     }
@@ -815,7 +815,11 @@ public sealed class VariantBuilder : ICssBuilder
     public string ToClass()
     {
         string classes = _builder.ToClass();
-        if (_important)
+        if (_modifiers.CachedClass is { } cached && ReferenceEquals(classes, _cachedSource))
+            return cached;
+        _cachedSource = classes;
+        _modifiers.CachedClass = null;
+        if (_modifiers.Important)
         {
             int end = classes.Length;
             while (end > 0 && char.IsWhiteSpace(classes[end - 1]))
@@ -824,7 +828,7 @@ public sealed class VariantBuilder : ICssBuilder
                 classes = classes.Insert(end, "!");
         }
 
-        return _modifiers.Count switch
+        return _modifiers.CachedClass = _modifiers.Count switch
         {
             0 => classes,
             1 => BreakpointUtil.ApplyTailwindModifiers(classes, _modifiers[0]),

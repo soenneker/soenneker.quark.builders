@@ -176,12 +176,6 @@ public sealed class ScrollMarginBuilder : CssBuilderBase<ScrollMarginBuilder>
     /// <returns>The result of the operation.</returns>
     public override string ToString() => ToClass();
 
-    private static string CreateSideClass(string sizeClass, ElementSideEnum side)
-    {
-        if (ReferenceEquals(side, ElementSideEnum.All))
-            return sizeClass;
-
-        return string.Concat("scroll-m", side.Value, sizeClass.AsSpan(8));
-    }
-
+    private static string CreateSideClass(string value, ElementSideEnum side) =>
+        SpacingClass.ForSide(value, side, 8);
 }
