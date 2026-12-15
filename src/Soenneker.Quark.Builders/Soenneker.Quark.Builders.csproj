@@ -51,7 +51,7 @@
         <PackageReference Include="Soenneker.Quark.Enums.Breakpoints" Version="11.0.104" />
         <PackageReference Include="Soenneker.Quark.Enums.ColorPalettes" Version="11.0.63" />
         <PackageReference Include="Soenneker.Quark.Enums.DisplayTypes" Version="11.0.115" />
-        <PackageReference Include="Soenneker.Quark.Enums.Overflows" Version="11.0.119" />
+        <PackageReference Include="Soenneker.Quark.Enums.Overflows" Version="11.0.120" />
         <PackageReference Include="Soenneker.Quark.Enums.Positions" Version="11.0.118" />
         <PackageReference Include="Soenneker.Quark.Enums.TextAlignments" Version="11.0.113" />
         <PackageReference Include="Soenneker.Quark.Enums.TextTransforms" Version="11.0.107" />
