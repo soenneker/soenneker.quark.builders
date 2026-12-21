@@ -12,14 +12,6 @@ internal struct RuleList<T> : IReadOnlyList<T>
     private T _first;
     private T[]? _remaining;
     public int Count { get; private set; }
-    internal bool Important { get; private set; }
-
-    internal void MarkImportant()
-    {
-        if (Important) return;
-        Important = true;
-        CachedClass = null;
-    }
 
     public T this[int index]
     {

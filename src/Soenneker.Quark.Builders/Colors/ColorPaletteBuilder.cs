@@ -81,7 +81,7 @@ public sealed class ColorPaletteBuilder<TBuilder>
 
     private TBuilder Shade(string shade)
     {
-        string token = $"{_palette}-{shade}";
+        string token = PaletteShade.Get(_palette, shade);
         return _create is Func<string, TBuilder> create
             ? create(token)
             : ((IColorTokenFactory<TBuilder>)_create).Token(token);

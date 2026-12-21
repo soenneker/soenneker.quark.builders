@@ -19,11 +19,13 @@ internal ref struct ClassTokens(ReadOnlySpan<char> value)
             start++;
         if (start == _value.Length)
             return false;
-        int end = start + 1;
+        int separator = _value[start..].IndexOfAnyExceptInRange('!', '~');
+        int end = separator < 0 ? _value.Length : start + separator;
+        // Non-ASCII characters can be part of the token.
         while (end < _value.Length && !char.IsWhiteSpace(_value[end]))
             end++;
         Current = start..end;
-        _position = end;
+        _position = end < _value.Length ? end + 1 : end;
         return true;
     }
 }

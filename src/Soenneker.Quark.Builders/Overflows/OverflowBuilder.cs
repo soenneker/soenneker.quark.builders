@@ -32,7 +32,7 @@ public sealed class OverflowBuilder : CssBuilderBase<OverflowBuilder>
     /// <returns>The same builder instance, so additional classes or variants can be chained.</returns>
     public static OverflowBuilder Create()
     {
-        return new OverflowBuilder([]);
+        return new OverflowBuilder();
     }
 
 	/// <summary>
@@ -115,9 +115,25 @@ public sealed class OverflowBuilder : CssBuilderBase<OverflowBuilder>
         if (string.IsNullOrEmpty(rule.Overflow))
             return string.Empty;
 
-        return string.IsNullOrEmpty(rule.Axis)
-            ? $"overflow-{rule.Overflow}"
-            : $"overflow{rule.Axis}-{rule.Overflow}";
+        return (rule.Axis, rule.Overflow) switch
+        {
+            ("", "auto") => "overflow-auto",
+            ("", "hidden") => "overflow-hidden",
+            ("", "visible") => "overflow-visible",
+            ("", "scroll") => "overflow-scroll",
+            ("", "clip") => "overflow-clip",
+            ("-x", "auto") => "overflow-x-auto",
+            ("-x", "hidden") => "overflow-x-hidden",
+            ("-x", "visible") => "overflow-x-visible",
+            ("-x", "scroll") => "overflow-x-scroll",
+            ("-x", "clip") => "overflow-x-clip",
+            ("-y", "auto") => "overflow-y-auto",
+            ("-y", "hidden") => "overflow-y-hidden",
+            ("-y", "visible") => "overflow-y-visible",
+            ("-y", "scroll") => "overflow-y-scroll",
+            ("-y", "clip") => "overflow-y-clip",
+            _ => $"overflow{rule.Axis}-{rule.Overflow}"
+        };
     }
 
     /// <summary>Gets the string representation of the builder (same as ToClass).</summary>

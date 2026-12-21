@@ -4,7 +4,7 @@ namespace Soenneker.Quark;
 public sealed class VariantBuilder : ICssBuilder
 {
     private readonly ICssBuilder _builder;
-    private RuleList<string> _modifiers;
+    private VariantModifiers _modifiers;
     private string? _cachedSource;
 
     internal VariantBuilder(ICssBuilder builder)
@@ -819,23 +819,73 @@ public sealed class VariantBuilder : ICssBuilder
             return cached;
         _cachedSource = classes;
         _modifiers.CachedClass = null;
+        if (_modifiers.Count is 1 or 2 or 3 && !string.IsNullOrEmpty(classes) && BreakpointUtil.IsSimpleToken(classes) &&
+            !string.IsNullOrEmpty(_modifiers.First))
+        {
+            string suffix = _modifiers.Important && classes[^1] != '!' ? "!" : "";
+            if (_modifiers.Count == 1)
+                return _modifiers.CachedClass = suffix.Length == 0
+                    ? string.Concat(_modifiers.First, ":", classes)
+                    : string.Concat(_modifiers.First, ":", classes, suffix);
+
+            string second = _modifiers[1];
+            if (!string.IsNullOrEmpty(second))
+            {
+                if (_modifiers.Count == 2)
+                    return _modifiers.CachedClass = RenderSimple(_modifiers.First, second, null, classes, suffix);
+
+                string third = _modifiers[2];
+                if (!string.IsNullOrEmpty(third))
+                    return _modifiers.CachedClass = RenderSimple(_modifiers.First, second, third, classes, suffix);
+            }
+        }
+
         if (_modifiers.Important)
         {
             int end = classes.Length;
             while (end > 0 && char.IsWhiteSpace(classes[end - 1]))
                 end--;
             if (end > 0 && classes[end - 1] != '!')
+            {
+                if (_modifiers.Count > 1 || (_modifiers.Count == 1 && !string.IsNullOrEmpty(_modifiers.First)))
+                    return _modifiers.CachedClass = BreakpointUtil.ApplyTailwindModifiers(classes, _modifiers, appendImportant: true);
+
                 classes = classes.Insert(end, "!");
+            }
         }
 
         return _modifiers.CachedClass = _modifiers.Count switch
         {
             0 => classes,
-            1 => BreakpointUtil.ApplyTailwindModifiers(classes, _modifiers[0]),
+            1 => BreakpointUtil.ApplyTailwindModifiers(classes, _modifiers.First),
             _ => BreakpointUtil.ApplyTailwindModifiers(classes, _modifiers)
         };
     }
 
+
+    private static string RenderSimple(string first, string second, string? third, string classes, string suffix)
+    {
+        int length = checked(first.Length + second.Length + 2 + (third is null ? 0 : third.Length + 1) + classes.Length + suffix.Length);
+        return string.Create(length, (first, second, third, classes, suffix), static (destination, parts) =>
+        {
+            parts.first.CopyTo(destination);
+            int offset = parts.first.Length;
+            destination[offset++] = ':';
+            parts.second.CopyTo(destination[offset..]);
+            offset += parts.second.Length;
+            destination[offset++] = ':';
+            if (parts.third is not null)
+            {
+                parts.third.CopyTo(destination[offset..]);
+                offset += parts.third.Length;
+                destination[offset++] = ':';
+            }
+
+            parts.classes.CopyTo(destination[offset..]);
+            if (parts.suffix.Length != 0)
+                destination[^1] = '!';
+        });
+    }
 
     /// <summary>
     /// Returns a string representation of the current instance.

@@ -58,13 +58,14 @@ public static class BreakpointUtil
     /// </summary>
     /// <param name="classGroup">Class Group for the apply tailwind modifiers operation.</param>
     /// <param name="modifiers">Modifiers to append to the pending utility, in order.</param>
+    /// <param name="appendImportant">Append an exclamation mark to the last rendered token.</param>
     /// <returns>The text produced by apply Tailwind Modifiers.</returns>
-    internal static string ApplyTailwindModifiers<TModifiers>(string classGroup, TModifiers modifiers) where TModifiers : IReadOnlyList<string>
+    internal static string ApplyTailwindModifiers<TModifiers>(string classGroup, TModifiers modifiers, bool appendImportant = false) where TModifiers : IReadOnlyList<string>
     {
         if (string.IsNullOrEmpty(classGroup) || modifiers.Count == 0)
             return classGroup;
 
-        if (modifiers.Count == 1 && !string.IsNullOrEmpty(modifiers[0]))
+        if (!appendImportant && modifiers.Count == 1 && !string.IsNullOrEmpty(modifiers[0]))
             return ApplyTailwindModifiers(classGroup, modifiers[0]);
 
         int prefixLength = 0;
@@ -72,9 +73,12 @@ public static class BreakpointUtil
             if (!string.IsNullOrEmpty(modifiers[i]))
                 prefixLength = checked(prefixLength + modifiers[i].Length + 1);
         int length = GetModifiedLength(classGroup, prefixLength, out Range singleToken);
+        if (appendImportant)
+            length = checked(length + 1);
+
         if (singleToken.Start.Value == 0 && singleToken.End.Value == classGroup.Length)
         {
-            return string.Create(length, (classGroup, modifiers), static (destination, state) =>
+            return string.Create(length, (classGroup, modifiers, appendImportant), static (destination, state) =>
             {
                 int position = 0;
                 for (var i = 0; i < state.modifiers.Count; i++)
@@ -87,9 +91,11 @@ public static class BreakpointUtil
                     destination[position++] = ':';
                 }
                 state.classGroup.AsSpan().CopyTo(destination[position..]);
+                if (state.appendImportant)
+                    destination[^1] = '!';
             });
         }
-        return string.Create(length, (classGroup, modifiers), static (destination, state) =>
+        return string.Create(length, (classGroup, modifiers, appendImportant), static (destination, state) =>
         {
             int position = 0;
             for (var i = 0; i < state.modifiers.Count; i++)
@@ -118,6 +124,8 @@ public static class BreakpointUtil
                 token.CopyTo(destination[position..]);
                 position += token.Length;
             }
+            if (state.appendImportant)
+                destination[^1] = '!';
         });
     }
 
@@ -138,10 +146,11 @@ public static class BreakpointUtil
         if (string.IsNullOrEmpty(classGroup) || string.IsNullOrEmpty(modifierChain))
             return classGroup;
 
-        int prefixLength = modifierChain.Length + 1 + (breakpoint.Length == 0 ? 0 : breakpoint.Length + 1);
-        int length = GetModifiedLength(classGroup, prefixLength, out Range singleToken);
-        if (singleToken.Start.Value == 0 && singleToken.End.Value == classGroup.Length)
+        if (IsSimpleToken(classGroup))
             return breakpoint.Length == 0 ? string.Concat(modifierChain, ":", classGroup) : $"{breakpoint}:{modifierChain}:{classGroup}";
+
+        int prefixLength = modifierChain.Length + 1 + (breakpoint.Length == 0 ? 0 : breakpoint.Length + 1);
+        int length = GetModifiedLength(classGroup, prefixLength, out _);
         return string.Create(length, (classGroup, modifierChain, breakpoint), static (destination, state) =>
         {
             int position = 0;
@@ -179,44 +188,44 @@ public static class BreakpointUtil
         return length;
     }
 
+    // Printable ASCII without spaces covers standard utilities. Fall back to
+    // Unicode whitespace tokenization for arbitrary values and class groups.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsSimpleToken(string value) => !value.AsSpan().ContainsAnyExceptInRange('!', '~');
+
     internal static void AppendClassGroupWithModifierChain(ref PooledStringBuilder sb, string classGroup, string? modifierChain, string? breakpoint = null)
     {
-        var tokenStart = -1;
-        var first = true;
-
-        for (var i = 0; i <= classGroup.Length; i++)
+        if (IsSimpleToken(classGroup))
         {
-            bool isEnd = i == classGroup.Length;
+            AppendPrefix(ref sb, breakpoint, modifierChain);
+            sb.Append(classGroup);
+            return;
+        }
 
-            if (!isEnd && !char.IsWhiteSpace(classGroup[i]))
-            {
-                if (tokenStart < 0)
-                    tokenStart = i;
-
-                continue;
-            }
-
-            if (tokenStart < 0)
-                continue;
-
+        bool first = true;
+        foreach (Range range in new ClassTokens(classGroup))
+        {
             if (!first)
                 sb.Append(' ');
-            else
-                first = false;
 
-            if (!string.IsNullOrEmpty(breakpoint))
-            {
-                sb.Append(breakpoint);
-                sb.Append(':');
-            }
-            if (!string.IsNullOrEmpty(modifierChain))
-            {
-                sb.Append(modifierChain);
-                sb.Append(':');
-            }
-            sb.Append(classGroup.AsSpan(tokenStart, i - tokenStart));
-            tokenStart = -1;
+            first = false;
+            AppendPrefix(ref sb, breakpoint, modifierChain);
+            sb.Append(classGroup.AsSpan(range));
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AppendPrefix(ref PooledStringBuilder sb, string? breakpoint, string? modifierChain)
+    {
+        if (!string.IsNullOrEmpty(breakpoint))
+        {
+            sb.Append(breakpoint);
+            sb.Append(':');
+        }
+        if (!string.IsNullOrEmpty(modifierChain))
+        {
+            sb.Append(modifierChain);
+            sb.Append(':');
+        }
+    }
 }
