@@ -49,12 +49,12 @@
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.String" Version="11.0.866" />
         <PackageReference Include="Soenneker.Quark.Enums.Breakpoints" Version="11.0.105" />
-        <PackageReference Include="Soenneker.Quark.Enums.ColorPalettes" Version="11.0.64" />
+        <PackageReference Include="Soenneker.Quark.Enums.ColorPalettes" Version="11.0.65" />
         <PackageReference Include="Soenneker.Quark.Enums.DisplayTypes" Version="11.0.115" />
         <PackageReference Include="Soenneker.Quark.Enums.Overflows" Version="11.0.120" />
         <PackageReference Include="Soenneker.Quark.Enums.Positions" Version="11.0.118" />
         <PackageReference Include="Soenneker.Quark.Enums.TextAlignments" Version="11.0.115" />
-        <PackageReference Include="Soenneker.Quark.Enums.TextTransforms" Version="11.0.107" />
+        <PackageReference Include="Soenneker.Quark.Enums.TextTransforms" Version="11.0.109" />
         <PackageReference Include="Soenneker.Quark.Gen.Tailwind.Modifiers" Version="11.0.47">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
