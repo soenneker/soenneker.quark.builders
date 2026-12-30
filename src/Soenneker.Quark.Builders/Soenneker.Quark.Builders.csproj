@@ -47,7 +47,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.871" />
+        <PackageReference Include="Soenneker.Extensions.String" Version="11.0.872" />
         <PackageReference Include="Soenneker.Quark.Enums.Breakpoints" Version="11.0.106" />
         <PackageReference Include="Soenneker.Quark.Enums.ColorPalettes" Version="11.0.66" />
         <PackageReference Include="Soenneker.Quark.Enums.DisplayTypes" Version="11.0.117" />
